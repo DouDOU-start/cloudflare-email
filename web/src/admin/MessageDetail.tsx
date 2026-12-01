@@ -39,24 +39,20 @@ export default function MessageDetailPage() {
   if (q.isLoading) return <Panel className="p-8 font-mono-display text-xs font-bold uppercase tracking-[0.16em] text-muted-foreground">正在加载邮件...</Panel>;
   if (!q.data) return null;
   const m = q.data;
-  const bodyClassName =
-    m.attachments.length > 0
-      ? "min-h-[200px] md:h-[clamp(220px,calc(100dvh-41rem),520px)]"
-      : "min-h-[260px] md:h-[clamp(260px,calc(100dvh-31rem),520px)]";
 
   return (
-    <div>
-      <div className="mb-5">
+    <div className="flex h-full min-h-0 flex-col">
+      <div className="mb-3 shrink-0">
         <BackLink to="/admin">返回邮件列表</BackLink>
       </div>
-      <Panel className="mb-5 p-5 md:p-6">
-        <div className="flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between">
+      <Panel className="mb-3 shrink-0 p-4 md:p-5">
+        <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
           <div className="min-w-0">
             <div className="font-mono-display text-[11px] font-bold uppercase tracking-[0.16em] text-accent">邮件详情</div>
-            <h1 className="mt-2 break-words font-display text-3xl font-black leading-[0.95] tracking-[-0.05em] text-foreground md:text-5xl">
+            <h1 className="mt-1.5 break-words font-display text-2xl font-black leading-[1.05] tracking-[-0.04em] text-foreground md:text-4xl">
               {m.subject || "(无主题)"}
             </h1>
-            <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
+            <div className="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
               <span className="break-all font-semibold text-foreground">{m.from_addr}</span>
               <span className="font-mono-display text-[11px] uppercase tracking-[0.14em]">to</span>
               <span className="break-all font-semibold text-foreground">{m.to_addr}</span>
@@ -72,14 +68,14 @@ export default function MessageDetailPage() {
           </div>
         </div>
 
-        <div className="mt-6 flex flex-wrap gap-x-6 gap-y-3 border-t-2 border-border pt-4 text-sm">
+        <div className="mt-3.5 flex flex-wrap gap-x-6 gap-y-2 border-t-2 border-border pt-3 text-sm">
           <Meta label="接收时间" value={formatDate(m.received_at)} />
           <Meta label="大小" value={formatBytes(m.size)} />
         </div>
       </Panel>
 
       <AttachmentList attachments={m.attachments} hrefFor={(id) => `/api/admin/attachments/${id}`} />
-      <MailBody html={m.html_body} text={m.text_body} bodyClassName={bodyClassName} />
+      <MailBody html={m.html_body} text={m.text_body} className="min-h-0 flex-1" bodyClassName="min-h-[300px] flex-1" />
 
       {confirmDelete && (
         <ConfirmPanel title="确认删除邮件？" confirmLabel="删除邮件" danger busy={del.isPending} onCancel={() => setConfirmDelete(false)} onConfirm={() => del.mutate()}>

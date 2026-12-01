@@ -550,16 +550,16 @@ export function MailBody({
   };
 
   return (
-    <div className={cn("space-y-4", className)}>
+    <div className={cn("flex min-h-0 flex-col gap-3", className)}>
       {magicLinks.length > 0 && (
-        <Panel className="p-4" accent>
-          <div className="mb-2 font-mono-display text-[11px] font-bold uppercase tracking-[0.14em] text-accent">
-            快捷登录链接（无埋点直链）
-          </div>
+        <Panel className="shrink-0 px-3.5 py-2.5" accent>
           <div className="space-y-2">
             {magicLinks.map((link) => (
-              <div key={link} className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-                <code className="block min-w-0 flex-1 truncate border-2 border-border bg-surface-muted px-3 py-2 font-mono-display text-xs text-foreground">
+              <div key={link} className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-2.5">
+                <span className="shrink-0 font-mono-display text-[11px] font-bold uppercase tracking-[0.12em] text-accent">
+                  快捷登录直链
+                </span>
+                <code className="block min-w-0 flex-1 truncate border-2 border-border bg-surface-muted px-2.5 py-1.5 font-mono-display text-xs text-foreground">
                   {link}
                 </code>
                 <Button
@@ -577,13 +577,13 @@ export function MailBody({
         </Panel>
       )}
 
-      <Panel className="overflow-hidden">
+      <Panel className="flex min-h-0 flex-1 flex-col overflow-hidden">
         {hasHTML && (sanitized.hasRemoteAssets || sanitized.strippedTrackers > 0 || hasText) && (
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b-2 border-border bg-surface-muted px-4 py-2.5 text-xs">
-            <div className="font-mono-display text-[11px] font-bold tracking-[0.06em] text-muted-foreground">
+          <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b-2 border-border bg-surface-muted px-3.5 py-2 text-xs">
+            <div className="font-mono-display text-[11px] font-bold tracking-[0.04em] text-muted-foreground">
               {allowRemoteImages
-                ? "已手动允许加载外部图片（仍已自动剥离 1×1 追踪像素）"
-                : "隐私保护：已默认拦截所有远程图片、外链字体与打开追踪像素（防泄露本机 IP）"}
+                ? "已允许加载外部图片（仍已剥离 1×1 追踪像素）"
+                : "隐私保护：已默认拦截远程图片、外链字体与追踪像素"}
             </div>
             <div className="flex flex-wrap items-center gap-2">
               {sanitized.hasRemoteAssets && !showText && (
@@ -617,7 +617,7 @@ export function MailBody({
             className={bodyClassName}
           />
         ) : hasText ? (
-          <pre className={cn("whitespace-pre-wrap break-words bg-card p-5 font-sans text-[15px] leading-7", bodyClassName)}>{text}</pre>
+          <pre className={cn("min-h-0 flex-1 overflow-auto whitespace-pre-wrap break-words bg-card p-5 font-sans text-[15px] leading-7", bodyClassName)}>{text}</pre>
         ) : (
           <div className="p-10 text-center text-sm text-muted-foreground">邮件正文为空</div>
         )}
@@ -637,14 +637,15 @@ function SandboxedHTML({
 }) {
   const imgSrc = allowRemoteImages ? "https: data:" : "data:";
   const csp = `default-src 'none'; img-src ${imgSrc}; style-src 'unsafe-inline'; font-src data:`;
-  const wrapped = `<!doctype html><html><head><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="${csp}"><base target="_blank"><style>body{font-family:'Avenir Next','Gill Sans','PingFang SC','Microsoft YaHei',sans-serif;color:#111827;margin:24px;line-height:1.62;background:#fffaf0}a{color:#d94a1e}</style></head><body>${html}</body></html>`;
+  const blockedImgCSS = allowRemoteImages ? "" : 'img[src^="http://"],img[src^="https://"]{display:none !important}';
+  const wrapped = `<!doctype html><html><head><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="${csp}"><base target="_blank"><style>body{font-family:'Avenir Next','Gill Sans','PingFang SC','Microsoft YaHei',sans-serif;color:#111827;margin:20px;line-height:1.62;background:#fffaf0}a{color:#d94a1e}img{max-width:100%}${blockedImgCSS}</style></head><body>${html}</body></html>`;
   return (
     <iframe
       title="邮件正文"
       sandbox=""
       referrerPolicy="no-referrer"
       srcDoc={wrapped}
-      className={cn("h-[660px] w-full border-0 bg-white", className)}
+      className={cn("min-h-[300px] w-full flex-1 border-0 bg-white", className)}
     />
   );
 }

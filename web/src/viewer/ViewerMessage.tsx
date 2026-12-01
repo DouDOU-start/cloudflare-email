@@ -43,10 +43,7 @@ export default function ViewerMessage() {
     );
   }
   const m = q.data!;
-  const bodyClassName =
-    m.attachments.length > 0
-      ? "min-h-[200px] md:h-[clamp(220px,calc(100dvh-41rem),520px)]"
-      : "min-h-[260px] md:h-[clamp(260px,calc(100dvh-31rem),520px)]";
+  const bodyClassName = "min-h-[420px] md:h-[clamp(360px,calc(100dvh-26rem),620px)]";
 
   return (
     <ViewerShell>

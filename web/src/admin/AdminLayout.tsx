@@ -128,7 +128,7 @@ export default function AdminLayout() {
         </div>
       </aside>
 
-      <main className="min-w-0 flex-1 px-4 py-6 md:h-screen md:overflow-hidden md:px-10 md:py-10">
+      <main className="min-w-0 flex-1 px-4 py-6 md:h-screen md:overflow-y-auto md:px-10 md:py-8">
         <div className="mx-auto h-full w-full max-w-[1220px] animate-enter">
           <Outlet />
         </div>
