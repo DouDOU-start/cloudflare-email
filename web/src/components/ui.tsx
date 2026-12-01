@@ -1,5 +1,7 @@
 import { cn } from "@/lib/cn";
 import { formatBytes } from "@/lib/format";
+import { extractQuickLoginLinks, sanitizeEmailHTML } from "@/lib/mail-privacy";
+import { useMemo, useState } from "react";
 import type {
   AnchorHTMLAttributes,
   ButtonHTMLAttributes,
@@ -526,23 +528,125 @@ export function MailBody({
 }) {
   const hasHTML = !!html;
   const hasText = !!text;
+  const [allowRemoteImages, setAllowRemoteImages] = useState(false);
+  const [viewMode, setViewMode] = useState<"html" | "text">("html");
+  const [copiedLink, setCopiedLink] = useState("");
+
+  const sanitized = useMemo(() => sanitizeEmailHTML(html || ""), [html]);
+  const magicLinks = useMemo(() => extractQuickLoginLinks(html, text), [html, text]);
+
+  const showText = !hasHTML || (hasText && viewMode === "text");
+
+  const handleCopyLink = async (link: string) => {
+    try {
+      await navigator.clipboard.writeText(link);
+      setCopiedLink(link);
+      window.setTimeout(() => {
+        setCopiedLink((cur) => (cur === link ? "" : cur));
+      }, 1800);
+    } catch {
+      // ignore clipboard errors
+    }
+  };
+
   return (
-    <Panel className={cn("overflow-hidden", className)}>
-      {hasHTML ? (
-        <SandboxedHTML html={html} className={bodyClassName} />
-      ) : hasText ? (
-        <pre className={cn("whitespace-pre-wrap break-words bg-card p-5 font-sans text-[15px] leading-7", bodyClassName)}>{text}</pre>
-      ) : (
-        <div className="p-10 text-center text-sm text-muted-foreground">邮件正文为空</div>
+    <div className={cn("space-y-4", className)}>
+      {magicLinks.length > 0 && (
+        <Panel className="p-4" accent>
+          <div className="mb-2 font-mono-display text-[11px] font-bold uppercase tracking-[0.14em] text-accent">
+            快捷登录链接（无埋点直链）
+          </div>
+          <div className="space-y-2">
+            {magicLinks.map((link) => (
+              <div key={link} className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+                <code className="block min-w-0 flex-1 truncate border-2 border-border bg-surface-muted px-3 py-2 font-mono-display text-xs text-foreground">
+                  {link}
+                </code>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant={copiedLink === link ? "secondary" : "primary"}
+                  className="shrink-0"
+                  onClick={() => void handleCopyLink(link)}
+                >
+                  {copiedLink === link ? "已复制链接" : "复制登录链接"}
+                </Button>
+              </div>
+            ))}
+          </div>
+        </Panel>
       )}
-    </Panel>
+
+      <Panel className="overflow-hidden">
+        {hasHTML && (sanitized.hasRemoteAssets || sanitized.strippedTrackers > 0 || hasText) && (
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b-2 border-border bg-surface-muted px-4 py-2.5 text-xs">
+            <div className="font-mono-display text-[11px] font-bold tracking-[0.06em] text-muted-foreground">
+              {allowRemoteImages
+                ? "已手动允许加载外部图片（仍已自动剥离 1×1 追踪像素）"
+                : "隐私保护：已默认拦截所有远程图片、外链字体与打开追踪像素（防泄露本机 IP）"}
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              {sanitized.hasRemoteAssets && !showText && (
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="ghost"
+                  onClick={() => setAllowRemoteImages((v) => !v)}
+                >
+                  {allowRemoteImages ? "重新拦截图片" : "加载外部图片"}
+                </Button>
+              )}
+              {hasText && (
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="secondary"
+                  onClick={() => setViewMode((m) => (m === "html" ? "text" : "html"))}
+                >
+                  {showText ? "切换 HTML" : "切换纯文本"}
+                </Button>
+              )}
+            </div>
+          </div>
+        )}
+
+        {!showText && hasHTML ? (
+          <SandboxedHTML
+            html={sanitized.html}
+            allowRemoteImages={allowRemoteImages}
+            className={bodyClassName}
+          />
+        ) : hasText ? (
+          <pre className={cn("whitespace-pre-wrap break-words bg-card p-5 font-sans text-[15px] leading-7", bodyClassName)}>{text}</pre>
+        ) : (
+          <div className="p-10 text-center text-sm text-muted-foreground">邮件正文为空</div>
+        )}
+      </Panel>
+    </div>
   );
 }
 
-function SandboxedHTML({ html, className }: { html: string; className?: string }) {
-  const csp = "default-src 'none'; img-src https: data:; style-src 'unsafe-inline'; font-src data:";
-  const wrapped = `<!doctype html><html><head><meta http-equiv="Content-Security-Policy" content="${csp}"><base target="_blank"><style>body{font-family:'Avenir Next','Gill Sans','PingFang SC','Microsoft YaHei',sans-serif;color:#111827;margin:24px;line-height:1.62;background:#fffaf0}a{color:#d94a1e}</style></head><body>${html}</body></html>`;
-  return <iframe title="邮件正文" sandbox="" srcDoc={wrapped} className={cn("h-[660px] w-full border-0 bg-white", className)} />;
+function SandboxedHTML({
+  html,
+  allowRemoteImages = false,
+  className,
+}: {
+  html: string;
+  allowRemoteImages?: boolean;
+  className?: string;
+}) {
+  const imgSrc = allowRemoteImages ? "https: data:" : "data:";
+  const csp = `default-src 'none'; img-src ${imgSrc}; style-src 'unsafe-inline'; font-src data:`;
+  const wrapped = `<!doctype html><html><head><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="${csp}"><base target="_blank"><style>body{font-family:'Avenir Next','Gill Sans','PingFang SC','Microsoft YaHei',sans-serif;color:#111827;margin:24px;line-height:1.62;background:#fffaf0}a{color:#d94a1e}</style></head><body>${html}</body></html>`;
+  return (
+    <iframe
+      title="邮件正文"
+      sandbox=""
+      referrerPolicy="no-referrer"
+      srcDoc={wrapped}
+      className={cn("h-[660px] w-full border-0 bg-white", className)}
+    />
+  );
 }
 
 export const tableHeadClass = "sticky top-0 z-10 border-b-2 border-border bg-surface-muted text-left font-mono-display text-[11px] font-bold uppercase tracking-[0.12em] text-muted-foreground";

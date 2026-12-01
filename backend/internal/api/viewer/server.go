@@ -14,6 +14,7 @@ import (
 	"github.com/cf-email/backend/internal/db/gen"
 	"github.com/cf-email/backend/internal/eml"
 	"github.com/cf-email/backend/internal/httpapi"
+	mimex "github.com/cf-email/backend/internal/mime"
 	"github.com/cf-email/backend/internal/ratelimit"
 	"github.com/cf-email/backend/internal/storage"
 	"github.com/go-chi/chi/v5"
@@ -201,7 +202,7 @@ func (s *Server) handleGetMessage(w http.ResponseWriter, r *http.Request) {
 		"received_at": m.ReceivedAt,
 		"size":        m.Size,
 		"text_body":   m.TextBody.String,
-		"html_body":   m.HtmlBody.String,
+		"html_body":   mimex.StripTrackingPixels(m.HtmlBody.String),
 		"has_raw":     m.RawStoragePath.Valid && m.RawStoragePath.String != "",
 		"attachments": views,
 	})

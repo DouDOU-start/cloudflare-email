@@ -10,6 +10,7 @@ import (
 	"github.com/cf-email/backend/internal/db/gen"
 	"github.com/cf-email/backend/internal/eml"
 	"github.com/cf-email/backend/internal/httpapi"
+	mimex "github.com/cf-email/backend/internal/mime"
 )
 
 type messageListItem struct {
@@ -165,7 +166,7 @@ func (s *Server) handleGetMessage(w http.ResponseWriter, r *http.Request) {
 			IsRead:     m.IsRead == 1,
 		},
 		TextBody:    m.TextBody.String,
-		HTMLBody:    m.HtmlBody.String,
+		HTMLBody:    mimex.StripTrackingPixels(m.HtmlBody.String),
 		HasRaw:      m.RawStoragePath.Valid && m.RawStoragePath.String != "",
 		Attachments: attViews,
 	})
